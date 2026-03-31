@@ -1,0 +1,180 @@
+const socket = io();
+
+let myPlayerId = null;
+let currentState = null;
+let toastTimer = null;
+
+const el = {
+  startPage: document.getElementById("startPage"),
+  lobbyPage: document.getElementById("lobbyPage"),
+  secretPage: document.getElementById("secretPage"),
+  gamePage: document.getElementById("gamePage"),
+
+  hostName: document.getElementById("hostName"),
+  createRoomBtn: document.getElementById("createRoomBtn"),
+  joinName: document.getElementById("joinName"),
+  joinCode: document.getElementById("joinCode"),
+  joinRoomBtn: document.getElementById("joinRoomBtn"),
+
+  roomInfo: document.getElementById("roomInfo"),
+  startGameBtn: document.getElementById("startGameBtn"),
+  playerList: document.getElementById("playerList"),
+  lobbyLogs: document.getElementById("lobbyLogs"),
+
+  secretInput: document.getElementById("secretInput"),
+  submitSecretBtn: document.getElementById("submitSecretBtn"),
+  secretStatus: document.getElementById("secretStatus"),
+
+  gameTitle: document.getElementById("gameTitle"),
+  turnInfo: document.getElementById("turnInfo"),
+  statusList: document.getElementById("statusList"),
+  gameLogs: document.getElementById("gameLogs"),
+  guessInput: document.getElementById("guessInput"),
+  submitGuessBtn: document.getElementById("submitGuessBtn"),
+  guessHint: document.getElementById("guessHint"),
+  toast: document.getElementById("toast"),
+};
+
+function showOnly(page) {
+  [el.startPage, el.lobbyPage, el.secretPage, el.gamePage].forEach((p) => p.classList.add("hidden"));
+  page.classList.remove("hidden");
+}
+
+function validNumber(v) {
+  if (!/^\d{4}$/.test(v)) return false;
+  if (v.includes("0")) return false;
+  return new Set(v.split("")).size === 4;
+}
+
+function safeText(node, text) {
+  node.textContent = text;
+}
+
+function notify(message) {
+  safeText(el.toast, message);
+  el.toast.classList.remove("hidden");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.toast.classList.add("hidden");
+  }, 2200);
+}
+
+function renderLobby(state) {
+  showOnly(el.lobbyPage);
+  const players = state.players || [];
+  safeText(el.roomInfo, `방 코드: ${state.room_code} | 인원: ${players.length}/4`);
+  el.startGameBtn.disabled = !(myPlayerId === state.host_pid && players.length >= 2);
+
+  el.playerList.innerHTML = "";
+  players.forEach((p) => {
+    const li = document.createElement("li");
+    let name = p.name;
+    if (p.id === state.host_pid) name += " (호스트)";
+    if (p.id === myPlayerId) name += " <- 나";
+    li.textContent = name;
+    el.playerList.appendChild(li);
+  });
+
+  safeText(el.lobbyLogs, (state.logs || []).join("\n"));
+}
+
+function renderSecret(state) {
+  showOnly(el.secretPage);
+  const ready = new Set(state.ready_secrets || []);
+  const total = (state.players || []).length;
+  const mine = ready.has(myPlayerId) ? "완료" : "미완료";
+  safeText(el.secretStatus, `내 상태: ${mine} | 전체 준비: ${ready.size}/${total}`);
+}
+
+function renderGame(state) {
+  showOnly(el.gamePage);
+  const playersMap = {};
+  (state.players || []).forEach((p) => {
+    playersMap[p.id] = p.name;
+  });
+
+  const targetOf = state.target_of || {};
+  const finished = new Set(state.finished_attackers || []);
+  const phase = state.phase;
+  const currentAttacker = state.current_attacker_pid;
+  const winnerPid = state.winner_pid;
+
+  let title = "게임 진행";
+  if (winnerPid && playersMap[winnerPid]) {
+    title += ` | 우승: ${playersMap[winnerPid]}`;
+  }
+  safeText(el.gameTitle, title);
+  safeText(el.turnInfo, phase === "ended" ? "게임 종료" : `현재 턴: ${playersMap[currentAttacker] || "-"}`);
+
+  el.statusList.innerHTML = "";
+  (state.players || []).forEach((p) => {
+    const li = document.createElement("li");
+    const targetName = playersMap[targetOf[p.id]] || "-";
+    const done = finished.has(p.id) ? "완료" : "진행중";
+    const me = p.id === myPlayerId ? " <- 나" : "";
+    li.textContent = `${p.name}${me} | 타겟: ${targetName} | ${done}`;
+    el.statusList.appendChild(li);
+  });
+
+  safeText(el.gameLogs, (state.logs || []).join("\n"));
+
+  const myTarget = playersMap[targetOf[myPlayerId]] || "-";
+  const canGuess = phase === "playing" && myPlayerId === currentAttacker && !finished.has(myPlayerId);
+  el.submitGuessBtn.disabled = !canGuess;
+  el.guessInput.disabled = !canGuess;
+  safeText(el.guessHint, canGuess ? `내 타겟: ${myTarget} | 지금 입력 가능` : `내 타겟: ${myTarget} | 대기 중`);
+}
+
+function renderState(state) {
+  currentState = state;
+  if (state.phase === "lobby") renderLobby(state);
+  else if (state.phase === "secret") renderSecret(state);
+  else renderGame(state);
+}
+
+el.createRoomBtn.addEventListener("click", () => {
+  const name = el.hostName.value.trim();
+  if (!name) return notify("호스트 닉네임을 입력하세요.");
+  socket.emit("create_room", { name });
+});
+
+el.joinRoomBtn.addEventListener("click", () => {
+  const name = el.joinName.value.trim();
+  const roomCode = el.joinCode.value.trim().toUpperCase();
+  if (!name || !roomCode) return notify("참가자 닉네임/방 코드를 입력하세요.");
+  socket.emit("join_room", { name, room_code: roomCode });
+});
+
+el.startGameBtn.addEventListener("click", () => {
+  socket.emit("start_game");
+});
+
+el.submitSecretBtn.addEventListener("click", () => {
+  const value = el.secretInput.value.trim();
+  if (!validNumber(value)) return notify("1~9 중 중복 없는 4자리 숫자를 입력하세요.");
+  socket.emit("set_secret", { secret: value });
+  el.secretInput.value = "";
+  notify("비밀 숫자를 전송했어요.");
+});
+
+el.submitGuessBtn.addEventListener("click", () => {
+  const value = el.guessInput.value.trim();
+  if (!validNumber(value)) return notify("1~9 중 중복 없는 4자리 숫자를 입력하세요.");
+  socket.emit("submit_guess", { guess: value });
+  el.guessInput.value = "";
+});
+
+socket.on("joined", (msg) => {
+  myPlayerId = msg.player_id;
+  notify(`입장 성공! 방 코드: ${msg.room_code}`);
+});
+
+socket.on("state", (state) => {
+  renderState(state);
+});
+
+socket.on("error_msg", (data) => {
+  notify(data.message || "오류가 발생했습니다.");
+});
+
+showOnly(el.startPage);

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>웹 숫자 야구 멀티</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <div class="bg"></div>
+    <div class="app">
+      <header class="header glass">
+        <div>
+          <h1>Number Baseball Online</h1>
+          <p>방 코드 한 번으로 친구들과 바로 플레이</p>
+        </div>
+        <div class="badge">2 ~ 4 Players</div>
+      </header>
+
+      <section id="startPage" class="card glass">
+        <h2 class="section-title">게임 시작</h2>
+        <div class="start-grid">
+          <div class="panel host-panel">
+            <h3>호스트</h3>
+            <label>닉네임</label>
+            <input id="hostName" type="text" maxlength="12" placeholder="예: HOST" />
+            <button id="createRoomBtn" class="btn-primary">방 만들기</button>
+          </div>
+
+          <div class="panel join-panel">
+            <h3>참가자</h3>
+            <label>닉네임</label>
+            <input id="joinName" type="text" maxlength="12" placeholder="예: PLAYER2" />
+            <label>방 코드</label>
+            <input id="joinCode" type="text" maxlength="6" placeholder="예: A1B2C3" />
+            <button id="joinRoomBtn" class="btn-primary">방 참가하기</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="lobbyPage" class="card glass hidden">
+        <div class="top-row">
+          <h2 id="roomInfo">방 정보</h2>
+          <button id="startGameBtn" class="btn-primary">게임 시작 (호스트)</button>
+        </div>
+        <div class="main-grid">
+          <div class="panel">
+            <h3>참가자</h3>
+            <ul id="playerList"></ul>
+          </div>
+          <div class="panel">
+            <h3>게임 로그</h3>
+            <pre id="lobbyLogs"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="secretPage" class="card glass hidden">
+        <h2 class="section-title">비밀 숫자 설정</h2>
+        <p class="sub">1~9 중 중복 없이 4자리 숫자를 입력하세요</p>
+        <div class="inline">
+          <input id="secretInput" type="text" maxlength="4" placeholder="1234" />
+          <button id="submitSecretBtn" class="btn-primary">확정</button>
+        </div>
+        <p id="secretStatus"></p>
+      </section>
+
+      <section id="gamePage" class="card glass hidden">
+        <div class="top-row">
+          <h2 id="gameTitle">게임 진행</h2>
+          <span id="turnInfo"></span>
+        </div>
+        <div class="main-grid">
+          <div class="panel">
+            <h3>플레이어 상태</h3>
+            <ul id="statusList"></ul>
+          </div>
+          <div class="panel">
+            <h3>게임 로그</h3>
+            <pre id="gameLogs"></pre>
+          </div>
+        </div>
+        <div class="inline">
+          <input id="guessInput" type="text" maxlength="4" placeholder="추측 숫자 4자리" />
+          <button id="submitGuessBtn" class="btn-primary">제출</button>
+          <span id="guessHint"></span>
+        </div>
+      </section>
+    </div>
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+</html>
