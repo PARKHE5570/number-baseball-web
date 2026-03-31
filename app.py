@@ -48,6 +48,7 @@ class RoomState:
         self.all_finished = False
         self.logs = ["방이 생성되었습니다."]
         self.chat_logs = []
+        self.guess_logs = []
 
     def add_player(self, sid: str, name: str) -> int:
         pid = self.next_pid
@@ -131,6 +132,7 @@ class RoomState:
             "all_finished": self.all_finished,
             "logs": self.logs[-80:],
             "chat_logs": self.chat_logs[-100:],
+            "guess_logs": self.guess_logs[-120:],
         }
 
 
@@ -220,6 +222,7 @@ def on_start_game():
     room.winner_pid = None
     room.all_finished = False
     room.logs.append("게임 시작! 각자 비밀 숫자를 입력하세요.")
+    room.guess_logs = []
     emit_state(room)
 
 
@@ -280,6 +283,17 @@ def on_submit_guess(data):
     attacker_name = room.players[pid]["name"]
     target_name = room.players[target_pid]["name"]
     room.logs.append(f"{attacker_name} -> {target_name} : {guess} / {strikes}S {balls}B")
+    room.guess_logs.append(
+        {
+            "attacker_pid": pid,
+            "attacker_name": attacker_name,
+            "target_pid": target_pid,
+            "target_name": target_name,
+            "guess": guess,
+            "strikes": strikes,
+            "balls": balls,
+        }
+    )
 
     if strikes == 4:
         room.finished_attackers.append(pid)

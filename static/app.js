@@ -43,6 +43,7 @@ const el = {
   endGameBtn: document.getElementById("endGameBtn"),
   guessHint: document.getElementById("guessHint"),
   memoGrid: document.getElementById("memoGrid"),
+  deductionNote: document.getElementById("deductionNote"),
   toast: document.getElementById("toast"),
 };
 
@@ -162,7 +163,7 @@ function renderGame(state) {
     el.statusList.appendChild(li);
   });
 
-  safeText(el.gameLogs, (state.logs || []).join("\n"));
+  renderGuessLogs(state.guess_logs || []);
   renderChat(state.chat_logs || []);
 
   const myTarget = playersMap[targetOf[myPlayerId]] || "-";
@@ -193,6 +194,55 @@ function renderChat(chatLogs) {
   safeText(el.chatLogsGame, content);
   el.chatLogs.scrollTop = el.chatLogs.scrollHeight;
   el.chatLogsGame.scrollTop = el.chatLogsGame.scrollHeight;
+}
+
+function renderGuessLogs(guessLogs) {
+  el.gameLogs.innerHTML = "";
+  if (!guessLogs.length) {
+    const empty = document.createElement("div");
+    empty.className = "log-item";
+    empty.textContent = "아직 추측 로그가 없습니다.";
+    el.gameLogs.appendChild(empty);
+    return;
+  }
+
+  guessLogs.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = `log-item${item.attacker_pid === myPlayerId ? " mine" : ""}`;
+
+    const head = document.createElement("div");
+    const strong = document.createElement("strong");
+    strong.textContent = item.attacker_name;
+    head.appendChild(strong);
+    head.append(` -> ${item.target_name} : ${item.guess} / `);
+
+    const result = document.createElement("span");
+    result.className = "result";
+    result.textContent = `${item.strikes}S ${item.balls}B`;
+    head.appendChild(result);
+
+    row.appendChild(head);
+    el.gameLogs.appendChild(row);
+  });
+  el.gameLogs.scrollTop = el.gameLogs.scrollHeight;
+}
+
+function getNoteStorageKey() {
+  if (!currentState || !currentState.room_code || !myPlayerId) return null;
+  return `nb_note_${currentState.room_code}_${myPlayerId}`;
+}
+
+function loadNote() {
+  const key = getNoteStorageKey();
+  if (!key) return;
+  const value = localStorage.getItem(key) || "";
+  el.deductionNote.value = value;
+}
+
+function saveNote() {
+  const key = getNoteStorageKey();
+  if (!key) return;
+  localStorage.setItem(key, el.deductionNote.value);
 }
 
 function sendChatFrom(inputEl) {
@@ -260,10 +310,12 @@ el.chatInputGame.addEventListener("keydown", (e) => {
 socket.on("joined", (msg) => {
   myPlayerId = msg.player_id;
   notify(`입장 성공! 방 코드: ${msg.room_code}`);
+  loadNote();
 });
 
 socket.on("state", (state) => {
   renderState(state);
+  loadNote();
 });
 
 socket.on("error_msg", (data) => {
@@ -272,4 +324,5 @@ socket.on("error_msg", (data) => {
 
 buildMemoBoard();
 renderMemoBoard();
+el.deductionNote.addEventListener("input", saveNote);
 showOnly(el.startPage);

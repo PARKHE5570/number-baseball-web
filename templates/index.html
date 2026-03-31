@@ -88,7 +88,7 @@
           </div>
           <div class="panel">
             <h3>게임 로그</h3>
-            <pre id="gameLogs"></pre>
+            <div id="gameLogs" class="log-list"></div>
           </div>
           <div class="panel">
             <h3>채팅</h3>
@@ -106,10 +106,17 @@
           <span id="guessHint"></span>
         </div>
 
-        <div class="memo-board panel">
-          <h3>숫자 메모판</h3>
-          <p class="sub">클릭 시 제외 표시, 다시 클릭 시 복구</p>
-          <div id="memoGrid" class="memo-grid"></div>
+        <div class="tools-grid">
+          <div class="memo-board panel">
+            <h3>숫자 메모판</h3>
+            <p class="sub">클릭 시 제외 표시, 다시 클릭 시 복구</p>
+            <div id="memoGrid" class="memo-grid"></div>
+          </div>
+          <div class="panel">
+            <h3>Deduction Note (추리 노트)</h3>
+            <p class="sub">새로고침해도 유지되는 개인 메모</p>
+            <textarea id="deductionNote" class="deduction-note" placeholder="예시&#10;1387 : 1S 1B&#10;4317 : 2S 1B&#10;제외 숫자: 2,5,9"></textarea>
+          </div>
         </div>
       </section>
     </div>
