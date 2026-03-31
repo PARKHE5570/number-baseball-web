@@ -95,7 +95,7 @@ body {
 .start-grid,
 .main-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 0.9fr;
   gap: 16px;
 }
 
@@ -158,10 +158,20 @@ button {
   background: linear-gradient(135deg, var(--primary), #4f46e5);
 }
 
+.btn-secondary {
+  background: linear-gradient(135deg, #0ea5a6, #0f766e);
+}
+
 .btn-primary:hover {
   background: linear-gradient(135deg, var(--primary-hover), #4338ca);
   transform: translateY(-1px);
   box-shadow: 0 10px 20px rgba(37, 99, 235, 0.25);
+}
+
+.btn-secondary:hover {
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(13, 148, 136, 0.25);
 }
 
 button:disabled {
@@ -177,6 +187,11 @@ button:disabled {
   align-items: center;
   margin-bottom: 12px;
   gap: 10px;
+}
+
+.top-actions {
+  display: flex;
+  gap: 8px;
 }
 
 ul {
@@ -215,6 +230,19 @@ pre {
   width: 180px;
 }
 
+.chat-inline {
+  margin-top: 10px;
+}
+
+.chat-inline input {
+  flex: 1;
+  width: auto;
+}
+
+.chat-inline button {
+  margin-top: 0;
+}
+
 #guessHint,
 #turnInfo,
 #secretStatus {
@@ -245,5 +273,11 @@ pre {
   .start-grid,
   .main-grid {
     grid-template-columns: 1fr;
+  }
+
+  .top-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
   }
 }

@@ -17,9 +17,13 @@ const el = {
   joinRoomBtn: document.getElementById("joinRoomBtn"),
 
   roomInfo: document.getElementById("roomInfo"),
+  copyRoomCodeBtn: document.getElementById("copyRoomCodeBtn"),
   startGameBtn: document.getElementById("startGameBtn"),
   playerList: document.getElementById("playerList"),
   lobbyLogs: document.getElementById("lobbyLogs"),
+  chatLogs: document.getElementById("chatLogs"),
+  chatInput: document.getElementById("chatInput"),
+  sendChatBtn: document.getElementById("sendChatBtn"),
 
   secretInput: document.getElementById("secretInput"),
   submitSecretBtn: document.getElementById("submitSecretBtn"),
@@ -29,6 +33,9 @@ const el = {
   turnInfo: document.getElementById("turnInfo"),
   statusList: document.getElementById("statusList"),
   gameLogs: document.getElementById("gameLogs"),
+  chatLogsGame: document.getElementById("chatLogsGame"),
+  chatInputGame: document.getElementById("chatInputGame"),
+  sendChatBtnGame: document.getElementById("sendChatBtnGame"),
   guessInput: document.getElementById("guessInput"),
   submitGuessBtn: document.getElementById("submitGuessBtn"),
   guessHint: document.getElementById("guessHint"),
@@ -76,6 +83,7 @@ function renderLobby(state) {
   });
 
   safeText(el.lobbyLogs, (state.logs || []).join("\n"));
+  renderChat(state.chat_logs || []);
 }
 
 function renderSecret(state) {
@@ -112,11 +120,13 @@ function renderGame(state) {
     const targetName = playersMap[targetOf[p.id]] || "-";
     const done = finished.has(p.id) ? "완료" : "진행중";
     const me = p.id === myPlayerId ? " <- 나" : "";
-    li.textContent = `${p.name}${me} | 타겟: ${targetName} | ${done}`;
+    const fireworks = phase === "ended" && finished.has(p.id) ? " 🎆🎇✨" : "";
+    li.textContent = `${p.name}${me} | 타겟: ${targetName} | ${done}${fireworks}`;
     el.statusList.appendChild(li);
   });
 
   safeText(el.gameLogs, (state.logs || []).join("\n"));
+  renderChat(state.chat_logs || []);
 
   const myTarget = playersMap[targetOf[myPlayerId]] || "-";
   const canGuess = phase === "playing" && myPlayerId === currentAttacker && !finished.has(myPlayerId);
@@ -130,6 +140,22 @@ function renderState(state) {
   if (state.phase === "lobby") renderLobby(state);
   else if (state.phase === "secret") renderSecret(state);
   else renderGame(state);
+}
+
+function renderChat(chatLogs) {
+  const lines = chatLogs.map((item) => `[${item.name}] ${item.message}`);
+  const content = lines.join("\n");
+  safeText(el.chatLogs, content);
+  safeText(el.chatLogsGame, content);
+  el.chatLogs.scrollTop = el.chatLogs.scrollHeight;
+  el.chatLogsGame.scrollTop = el.chatLogsGame.scrollHeight;
+}
+
+function sendChatFrom(inputEl) {
+  const message = inputEl.value.trim();
+  if (!message) return;
+  socket.emit("send_chat", { message });
+  inputEl.value = "";
 }
 
 el.createRoomBtn.addEventListener("click", () => {
@@ -149,6 +175,16 @@ el.startGameBtn.addEventListener("click", () => {
   socket.emit("start_game");
 });
 
+el.copyRoomCodeBtn.addEventListener("click", async () => {
+  if (!currentState || !currentState.room_code) return;
+  try {
+    await navigator.clipboard.writeText(currentState.room_code);
+    notify(`방 코드 복사 완료: ${currentState.room_code}`);
+  } catch (e) {
+    notify(`복사 실패, 수동 복사: ${currentState.room_code}`);
+  }
+});
+
 el.submitSecretBtn.addEventListener("click", () => {
   const value = el.secretInput.value.trim();
   if (!validNumber(value)) return notify("1~9 중 중복 없는 4자리 숫자를 입력하세요.");
@@ -162,6 +198,15 @@ el.submitGuessBtn.addEventListener("click", () => {
   if (!validNumber(value)) return notify("1~9 중 중복 없는 4자리 숫자를 입력하세요.");
   socket.emit("submit_guess", { guess: value });
   el.guessInput.value = "";
+});
+
+el.sendChatBtn.addEventListener("click", () => sendChatFrom(el.chatInput));
+el.sendChatBtnGame.addEventListener("click", () => sendChatFrom(el.chatInputGame));
+el.chatInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") sendChatFrom(el.chatInput);
+});
+el.chatInputGame.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") sendChatFrom(el.chatInputGame);
 });
 
 socket.on("joined", (msg) => {

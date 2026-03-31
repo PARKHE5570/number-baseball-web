@@ -41,7 +41,10 @@
       <section id="lobbyPage" class="card glass hidden">
         <div class="top-row">
           <h2 id="roomInfo">방 정보</h2>
-          <button id="startGameBtn" class="btn-primary">게임 시작 (호스트)</button>
+          <div class="top-actions">
+            <button id="copyRoomCodeBtn" class="btn-secondary">방 코드 복사</button>
+            <button id="startGameBtn" class="btn-primary">게임 시작 (호스트)</button>
+          </div>
         </div>
         <div class="main-grid">
           <div class="panel">
@@ -51,6 +54,14 @@
           <div class="panel">
             <h3>게임 로그</h3>
             <pre id="lobbyLogs"></pre>
+          </div>
+          <div class="panel">
+            <h3>채팅</h3>
+            <pre id="chatLogs"></pre>
+            <div class="inline chat-inline">
+              <input id="chatInput" type="text" maxlength="220" placeholder="메시지를 입력하세요" />
+              <button id="sendChatBtn" class="btn-secondary">전송</button>
+            </div>
           </div>
         </div>
       </section>
@@ -78,6 +89,14 @@
           <div class="panel">
             <h3>게임 로그</h3>
             <pre id="gameLogs"></pre>
+          </div>
+          <div class="panel">
+            <h3>채팅</h3>
+            <pre id="chatLogsGame"></pre>
+            <div class="inline chat-inline">
+              <input id="chatInputGame" type="text" maxlength="220" placeholder="메시지를 입력하세요" />
+              <button id="sendChatBtnGame" class="btn-secondary">전송</button>
+            </div>
           </div>
         </div>
         <div class="inline">

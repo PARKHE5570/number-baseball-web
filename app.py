@@ -46,6 +46,7 @@ class RoomState:
         self.finished_attackers = []
         self.winner_pid = None
         self.logs = ["방이 생성되었습니다."]
+        self.chat_logs = []
 
     def add_player(self, sid: str, name: str) -> int:
         pid = self.next_pid
@@ -126,6 +127,7 @@ class RoomState:
             "finished_attackers": self.finished_attackers,
             "winner_pid": self.winner_pid,
             "logs": self.logs[-80:],
+            "chat_logs": self.chat_logs[-100:],
         }
 
 
@@ -304,6 +306,31 @@ def on_disconnect():
         rooms.pop(code, None)
     else:
         emit_state(room)
+
+
+@socketio.on("send_chat")
+def on_send_chat(data):
+    room = current_room()
+    if not room:
+        return
+    pid = room.sid_to_pid.get(request_sid())
+    if pid is None or pid not in room.players:
+        return
+
+    text = str(data.get("message") or "").strip()
+    if not text:
+        return
+    if len(text) > 220:
+        text = text[:220]
+
+    room.chat_logs.append(
+        {
+            "pid": pid,
+            "name": room.players[pid]["name"],
+            "message": text,
+        }
+    )
+    emit_state(room)
 
 
 def request_sid() -> str:
