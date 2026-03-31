@@ -102,7 +102,14 @@
         <div class="inline">
           <input id="guessInput" type="text" maxlength="4" placeholder="추측 숫자 4자리" />
           <button id="submitGuessBtn" class="btn-primary">제출</button>
+          <button id="endGameBtn" class="btn-secondary" disabled>게임 종료</button>
           <span id="guessHint"></span>
+        </div>
+
+        <div class="memo-board panel">
+          <h3>숫자 메모판</h3>
+          <p class="sub">클릭 시 제외 표시, 다시 클릭 시 복구</p>
+          <div id="memoGrid" class="memo-grid"></div>
         </div>
       </section>
     </div>

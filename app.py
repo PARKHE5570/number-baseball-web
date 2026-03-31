@@ -45,6 +45,7 @@ class RoomState:
         self.turn_index = 0
         self.finished_attackers = []
         self.winner_pid = None
+        self.all_finished = False
         self.logs = ["방이 생성되었습니다."]
         self.chat_logs = []
 
@@ -74,6 +75,7 @@ class RoomState:
         self.finished_attackers = [x for x in self.finished_attackers if x != pid]
         if self.winner_pid == pid:
             self.winner_pid = None
+        self.all_finished = len(self.turn_order) > 0 and len(self.finished_attackers) == len(self.turn_order)
 
         if self.players and self.host_pid == pid:
             self.host_pid = next(iter(self.players.keys()))
@@ -126,6 +128,7 @@ class RoomState:
             "current_attacker_pid": current_attacker,
             "finished_attackers": self.finished_attackers,
             "winner_pid": self.winner_pid,
+            "all_finished": self.all_finished,
             "logs": self.logs[-80:],
             "chat_logs": self.chat_logs[-100:],
         }
@@ -215,6 +218,7 @@ def on_start_game():
     room.secrets.clear()
     room.finished_attackers = []
     room.winner_pid = None
+    room.all_finished = False
     room.logs.append("게임 시작! 각자 비밀 숫자를 입력하세요.")
     emit_state(room)
 
@@ -238,6 +242,7 @@ def on_set_secret(data):
         room.phase = "playing"
         room.rebuild_targets()
         room.turn_index = 0
+        room.all_finished = False
         room.logs.append("모든 준비 완료! 턴을 시작합니다.")
     emit_state(room)
 
@@ -257,6 +262,8 @@ def on_submit_guess(data):
     if pid in room.finished_attackers:
         return
     if not room.turn_order:
+        return
+    if room.all_finished:
         return
     current_attacker = room.turn_order[room.turn_index]
     if pid != current_attacker:
@@ -282,11 +289,27 @@ def on_submit_guess(data):
             room.logs.append(f"우승자: {attacker_name} 님")
 
     if len(room.finished_attackers) == len(room.turn_order):
-        room.phase = "ended"
-        room.logs.append("모든 플레이어가 목표를 맞췄습니다. 게임 종료!")
+        room.all_finished = True
+        room.logs.append("모든 플레이어가 목표를 맞췄습니다. '게임 종료' 버튼을 눌러 마무리하세요.")
     else:
         room.advance_turn()
 
+    emit_state(room)
+
+
+@socketio.on("end_game")
+def on_end_game():
+    room = current_room()
+    if not room:
+        return
+    if room.phase != "playing":
+        return
+    if not room.all_finished:
+        emit("error_msg", {"message": "아직 모든 플레이어가 정답을 맞추지 않았습니다."})
+        return
+
+    room.phase = "ended"
+    room.logs.append("게임 종료 버튼으로 게임을 마무리했습니다.")
     emit_state(room)
 
 

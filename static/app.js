@@ -3,6 +3,8 @@ const socket = io();
 let myPlayerId = null;
 let currentState = null;
 let toastTimer = null;
+let memoExcluded = new Set();
+let memoInitialized = false;
 
 const el = {
   startPage: document.getElementById("startPage"),
@@ -38,7 +40,9 @@ const el = {
   sendChatBtnGame: document.getElementById("sendChatBtnGame"),
   guessInput: document.getElementById("guessInput"),
   submitGuessBtn: document.getElementById("submitGuessBtn"),
+  endGameBtn: document.getElementById("endGameBtn"),
   guessHint: document.getElementById("guessHint"),
+  memoGrid: document.getElementById("memoGrid"),
   toast: document.getElementById("toast"),
 };
 
@@ -64,6 +68,32 @@ function notify(message) {
   toastTimer = setTimeout(() => {
     el.toast.classList.add("hidden");
   }, 2200);
+}
+
+function buildMemoBoard() {
+  if (memoInitialized) return;
+  for (let n = 1; n <= 9; n += 1) {
+    const btn = document.createElement("button");
+    btn.className = "memo-btn";
+    btn.type = "button";
+    btn.dataset.num = String(n);
+    btn.textContent = String(n);
+    btn.addEventListener("click", () => {
+      if (memoExcluded.has(n)) memoExcluded.delete(n);
+      else memoExcluded.add(n);
+      renderMemoBoard();
+    });
+    el.memoGrid.appendChild(btn);
+  }
+  memoInitialized = true;
+}
+
+function renderMemoBoard() {
+  const buttons = el.memoGrid.querySelectorAll(".memo-btn");
+  buttons.forEach((btn) => {
+    const n = Number(btn.dataset.num);
+    btn.classList.toggle("excluded", memoExcluded.has(n));
+  });
 }
 
 function renderLobby(state) {
@@ -106,13 +136,20 @@ function renderGame(state) {
   const phase = state.phase;
   const currentAttacker = state.current_attacker_pid;
   const winnerPid = state.winner_pid;
+  const allFinished = Boolean(state.all_finished);
 
   let title = "게임 진행";
   if (winnerPid && playersMap[winnerPid]) {
     title += ` | 우승: ${playersMap[winnerPid]}`;
   }
   safeText(el.gameTitle, title);
-  safeText(el.turnInfo, phase === "ended" ? "게임 종료" : `현재 턴: ${playersMap[currentAttacker] || "-"}`);
+  if (phase === "ended") {
+    safeText(el.turnInfo, "게임 종료");
+  } else if (allFinished) {
+    safeText(el.turnInfo, "모든 플레이어 정답 완료! 게임 종료 버튼을 눌러주세요.");
+  } else {
+    safeText(el.turnInfo, `현재 턴: ${playersMap[currentAttacker] || "-"}`);
+  }
 
   el.statusList.innerHTML = "";
   (state.players || []).forEach((p) => {
@@ -129,14 +166,21 @@ function renderGame(state) {
   renderChat(state.chat_logs || []);
 
   const myTarget = playersMap[targetOf[myPlayerId]] || "-";
-  const canGuess = phase === "playing" && myPlayerId === currentAttacker && !finished.has(myPlayerId);
+  const canGuess = phase === "playing" && !allFinished && myPlayerId === currentAttacker && !finished.has(myPlayerId);
+  const canEndGame = phase === "playing" && allFinished;
   el.submitGuessBtn.disabled = !canGuess;
   el.guessInput.disabled = !canGuess;
+  el.endGameBtn.disabled = !canEndGame;
   safeText(el.guessHint, canGuess ? `내 타겟: ${myTarget} | 지금 입력 가능` : `내 타겟: ${myTarget} | 대기 중`);
 }
 
 function renderState(state) {
+  const prevPhase = currentState ? currentState.phase : null;
   currentState = state;
+  if (prevPhase !== state.phase && state.phase === "secret") {
+    memoExcluded.clear();
+    renderMemoBoard();
+  }
   if (state.phase === "lobby") renderLobby(state);
   else if (state.phase === "secret") renderSecret(state);
   else renderGame(state);
@@ -200,6 +244,10 @@ el.submitGuessBtn.addEventListener("click", () => {
   el.guessInput.value = "";
 });
 
+el.endGameBtn.addEventListener("click", () => {
+  socket.emit("end_game");
+});
+
 el.sendChatBtn.addEventListener("click", () => sendChatFrom(el.chatInput));
 el.sendChatBtnGame.addEventListener("click", () => sendChatFrom(el.chatInputGame));
 el.chatInput.addEventListener("keydown", (e) => {
@@ -222,4 +270,6 @@ socket.on("error_msg", (data) => {
   notify(data.message || "오류가 발생했습니다.");
 });
 
+buildMemoBoard();
+renderMemoBoard();
 showOnly(el.startPage);
